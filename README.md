@@ -1,4 +1,4 @@
-# Tugas Auditing 2 – Kelas E
+# Tugas Auditing 2 – Kelas G
 
 Repositori ini memuat seluruh hasil tugas mata kuliah Pengauditan 2, dikelompokkan per pertemuan. Semua tugas memakai satu studi kasus fiktif yang sama, yaitu **PT Enos Jaya Abadi**, produsen bahan bangunan dengan tahun buku 31 Desember 2025, sehingga angka di setiap pertemuan saling berkaitan.
 
