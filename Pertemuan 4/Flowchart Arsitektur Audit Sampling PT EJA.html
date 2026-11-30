@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arsitektur Audit Sampling</title>
+<style>
+:root{
+  --bg:#f4f4f4; --frame:#fbfbfb; --card:#ffffff; --ink:#1d2430; --muted:#5f6b7a; --line:#e2e2e2;
+  --b:#1a62e8; --b-bg:#eef4ff; --b-bd:#c9dafc;
+  --p:#6a2fc0; --p-bg:#f6f1fd; --p-bd:#ddd0f3;
+  --t:#0d6b5e; --t-bg:#eef6f4; --t-bd:#c3e0da;
+  --g:#22863a; --g-bg:#e9f6ec; --r:#d6303b; --r-bg:#fdecee; --hl:#f59e0b;
+  --mono:"IBM Plex Mono","Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#121418; --frame:#181b21; --card:#1f232b; --ink:#e6e8ec; --muted:#9aa4b2; --line:#2c313a;
+    --b:#6ea0ff; --b-bg:#16213a; --b-bd:#2a3d66; --p:#b38cf2; --p-bg:#221a33; --p-bd:#3d2e5c; --t:#4fc3ad; --t-bg:#14272a; --t-bd:#24474a;
+    --g:#56c77a; --g-bg:#16291d; --r:#ff6b74; --r-bg:#331a1d; }
+}
+:root[data-theme="dark"]{ --bg:#121418; --frame:#181b21; --card:#1f232b; --ink:#e6e8ec; --muted:#9aa4b2; --line:#2c313a;
+    --b:#6ea0ff; --b-bg:#16213a; --b-bd:#2a3d66; --p:#b38cf2; --p-bg:#221a33; --p-bd:#3d2e5c; --t:#4fc3ad; --t-bg:#14272a; --t-bd:#24474a;
+    --g:#56c77a; --g-bg:#16291d; --r:#ff6b74; --r-bg:#331a1d; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:20px 16px 36px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 20px;margin-bottom:12px}
+.k{font:600 12px/1.4 var(--mono);letter-spacing:.08em;color:var(--muted)}
+h1{margin:2px 0 0;font-size:25px;line-height:1.2}
+header p{margin:4px 0 0;color:var(--muted);max-width:820px}
+.tbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
+.frame{background:var(--frame);border:1px solid var(--line);border-radius:6px;padding:14px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:920px;height:auto}
+.ph-t{font:700 15px var(--mono);letter-spacing:.02em}
+.c-lab{font:600 13px var(--mono);letter-spacing:.04em}
+.c-tit{font:700 16px "Segoe UI",system-ui,sans-serif;fill:var(--ink)}
+.c-val{font:600 13px var(--mono);fill:var(--muted)}
+.card{cursor:pointer}
+.card:focus{outline:none}
+.card .bx{transition:filter .2s}
+.card:hover .bx{filter:drop-shadow(0 4px 8px rgba(0,0,0,.12))}
+.card.sel .bx{stroke-width:3}
+.card.lit .bx{filter:drop-shadow(0 0 7px var(--hl))}
+.card:focus-visible .bx{stroke-dasharray:6 3}
+.ed{fill:none;stroke-width:2.2;stroke-dasharray:7 5}
+.ed.lit{stroke-width:3.2;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion: reduce){.ed.lit{animation:none}}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.ctrl label{font-size:13px;color:var(--muted)}
+.ctrl input[type=range]{accent-color:var(--b);width:170px}
+.ctrl select{font:inherit;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:3px 6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--b);color:#fff}
+.btn{border:0;background:var(--b);color:#fff;border-radius:8px;padding:7px 13px;font:inherit;font-weight:600;cursor:pointer}
+.btn2{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.kp{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.kp b{color:var(--ink);font-family:var(--mono)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;margin-top:14px}
+@media (max-width:860px){.detail{grid-template-columns:1fr}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.tag{font:700 12px var(--mono);letter-spacing:.06em}
+.pane h2{margin:4px 0 8px;font-size:20px;line-height:1.25}
+.pane p{margin:0 0 8px}
+.box{border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:14px;background:var(--bg)}
+.box .h{display:block;font:700 11.5px var(--mono);letter-spacing:.06em;color:var(--muted);margin-bottom:3px}
+.warn{border-left:3px solid var(--r);background:var(--r-bg)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-family:var(--mono);white-space:nowrap}
+.ok{color:var(--g)}.no{color:var(--r)}
+footer{margin-top:16px;font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="k">AUDITING 2 · ARENS BAB 17 · PT ENOS JAYA ABADI</div>
+    <h1>Arsitektur Audit Sampling: Pengujian Rincian Saldo Piutang</h1>
+    <p>Empat belas langkah monetary unit sampling (MUS) dalam tiga fase. Klik setiap kotak untuk melihat penjelasan dan angka PT EJA. Geser TM atau ganti ARIA: angka di setiap kotak dan hasil keputusan ikut berubah.</p>
+  </div>
+  <button class="tbtn" id="theme" type="button">Ganti tema</button>
+</header>
+
+<div class="frame"><div class="scroll"><svg id="svg" viewBox="0 0 1480 650" role="img" aria-label="Flowchart tiga fase audit sampling"></svg></div></div>
+
+<div class="ctrl">
+  <label for="tm">TM</label><input id="tm" type="range" min="300" max="710" step="2.5" value="532.5"><b id="tmv" style="font-family:var(--mono)"></b>
+  <label for="aria">ARIA</label><select id="aria"><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option></select>
+  <span class="seg" id="sc"><button type="button" data-s="0" class="on">Sebelum AJE</button><button type="button" data-s="1">Sesudah AJE-1 &amp; 2</button><button type="button" data-s="2">Semua AJE + Semarang 100%</button></span>
+  <button class="btn" id="play" type="button">&#9654; Telusuri alur</button>
+  <button class="btn2" id="reset" type="button">Reset</button>
+  <div class="kp" id="kp"></div>
+</div>
+
+<div class="detail">
+  <div class="pane" id="concept"></div>
+  <div class="pane" id="eja"></div>
+</div>
+
+<footer>Data kasus fiktif untuk pembelajaran Auditing 2 Kelas G, lanjutan kasus PT Enos Jaya Abadi Pertemuan 1&ndash;3. Faktor keyakinan MUS memakai tabel standar (Poisson) yang setara dengan tabel di Arens Bab 17.</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+var root=document.documentElement;
+document.getElementById('theme').onclick=function(){var d=root.getAttribute('data-theme')?root.getAttribute('data-theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches;root.setAttribute('data-theme',d?'light':'dark');};
+
+/* ---------- data & perhitungan ---------- */
+var BV=41380000000;
+var CF={5:[3.00,4.75,6.30,7.76,9.16],10:[2.31,3.89,5.33,6.69,8.00],15:[1.90,3.38,4.72,6.02,7.27]};
+var MIS=[['PT Graha Karya Konstruksi',1749360000,870240000],['PT Wijaya Kusuma Kontraktor',1165278000,719280000],['TB Jaya Sakti',176641500,68250000],['TB Sentosa Abadi',112680000,11670000]];
+var UNDER=['TB Karya Mandiri',111329250,128205000];
+var st={tm:532500000,aria:5,mode:0,sel:'s9',lit:[]};
+function rp(n){return 'Rp '+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function jt(n){return 'Rp '+(n/1e6).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+' jt';}
+function calc(){
+  var f=CF[st.aria], I=st.tm/f[0], n=Math.ceil(BV/I), top=0, low=[];
+  MIS.forEach(function(m){ if(m[1]>=I) top+=m[2]; else low.push(m); });
+  var rows=low.map(function(m){var t=Math.min(1,m[2]/m[1]);return {c:m[0],t:t,p:t*I};}).sort(function(a,b){return b.t-a.t;});
+  var proj=0,inc=0; rows.forEach(function(r,k){proj+=r.p; r.f=f[k+1]-f[k]-1; r.inc=r.p*r.f; inc+=r.inc;});
+  var basic=I*f[0], umlB=top+proj+basic+inc, umlA=proj+basic+inc, uml=st.mode===0?umlB:(st.mode===1?umlA:basic);
+  var ut=UNDER[2]/UNDER[1], up=ut*I, umlU=up+basic+up*(f[1]-f[0]-1);
+  return {f:f,I:I,n:n,top:top,rows:rows,proj:proj,inc:inc,basic:basic,uml:uml,umlA:umlA,umlB:umlB,ut:ut,up:up,umlU:umlU,ok:uml<=st.tm};
+}
+
+/* ---------- kotak langkah ---------- */
+var PH={1:{c:'b',n:'FASE I: PERENCANAAN SAMPEL'},2:{c:'p',n:'FASE II: SELEKSI & PENGUJIAN'},3:{c:'t',n:'FASE III: EVALUASI & KEPUTUSAN HASIL'}};
+var C=[
+ {id:'s1',ph:1,x:78,y:96,w:360,h:96,lab:'LANGKAH 1 & 2',tit:'Tujuan Audit & Ruang Lingkup',v:function(R){return 'Populasi '+rp(BV);},
+  con:'Langkah 1: tetapkan tujuan pengujian, yaitu menentukan apakah saldo akun disajikan wajar (mengukur salah saji Rupiah). Langkah 2: putuskan apakah audit sampling dapat diterapkan. Sampling tepat dipakai jika populasi besar dan setiap item dapat diuji dengan prosedur yang sama.',
+  eja:function(R){return 'Tujuan: menguji <b>keberadaan</b> dan <b>akurasi</b> piutang usaha PT EJA per 31/12/2025. Sampling dapat diterapkan: 360 saldo pelanggan, nilai buku <b>'+rp(BV)+'</b>, dan semuanya dapat dikonfirmasi.';},
+  wn:'Bab 17 mengukur salah saji Rupiah, bukan tingkat penyimpangan pengendalian seperti di Bab 15.'},
+ {id:'s3',ph:1,x:78,y:216,w:360,h:96,lab:'LANGKAH 3, 4, 5',tit:'Definisi Salah Saji, Populasi & Unit',v:function(){return 'Unit sampel = Rp 1';},
+  con:'Langkah 3: definisikan kondisi salah saji (selisih antara nilai buku dan nilai audit). Langkah 4: definisikan populasi dan pastikan lengkap. Langkah 5: tentukan unit sampel. Pada MUS, unit sampelnya adalah setiap Rupiah, bukan setiap pelanggan.',
+  eja:function(){return 'Salah saji = saldo buku pelanggan dikurangi saldo yang terbukti dari konfirmasi atau prosedur alternatif. Populasi lengkap karena neraca saldo umur sudah cocok dengan buku besar (Bab 16). Unit sampel: <b>setiap Rupiah</b> dari Rp 41,38 miliar.';},
+  wn:'Karena unit sampelnya Rupiah, saldo nol dan saldo kredit tidak mungkin terpilih. Kurang saji harus diuji dengan prosedur lain.'},
+ {id:'s6',ph:1,x:78,y:336,w:360,h:96,lab:'LANGKAH 6, 7, 8',tit:'Parameter Risiko & Materialitas',v:function(){return 'TM '+jt(st.tm)+' · ARIA '+st.aria+'% · EM 0';},
+  con:'Langkah 6: tetapkan salah saji yang dapat ditoleransi (TM). Langkah 7: tetapkan ARIA, yaitu risiko menerima saldo yang sebenarnya salah saji material. Langkah 8: perkirakan salah saji di populasi (EM).',
+  eja:function(R){return 'TM = materialitas pelaksanaan <b>'+rp(st.tm)+'</b>. ARIA <b>'+st.aria+'%</b>, rendah karena pengendalian A1, A3, A5 tidak efektif (Bab 15). EM = 0 untuk ilustrasi dasar. Faktor keyakinan untuk 0 salah saji: <b>'+R.f[0].toFixed(2).replace('.',',')+'</b>.';},
+  wn:'ARIA berbeda dengan ARO di Bab 15. ARO = risiko terlalu mengandalkan pengendalian; ARIA = risiko menerima saldo yang salah.'},
+ {id:'s9',ph:1,x:78,y:456,w:360,h:96,lab:'LANGKAH 9 [ALGORITMA UTAMA]',tit:'Kalkulasi Ukuran Sampel (n)',v:function(R){return 'J = '+jt(R.I)+' · n = '+R.n;},strong:true,
+  con:'Hitung interval sampling dan ukuran sampel. Interval (J) = TM ÷ faktor keyakinan (jika EM = 0). Ukuran sampel (n) = nilai buku ÷ interval.',
+  eja:function(R){return 'J = '+rp(st.tm)+' ÷ '+R.f[0].toFixed(2).replace('.',',')+' = <b>'+rp(R.I)+'</b><br>n = '+rp(BV)+' ÷ '+rp(R.I)+' = '+(BV/R.I).toFixed(1).replace('.',',')+' &rarr; <b>'+R.n+'</b>';},
+  wn:'Menaikkan TM atau ARIA memperbesar interval, sehingga sampel mengecil. Coba geser slider TM.'},
+ {id:'s10',ph:2,x:528,y:100,w:330,h:112,lab:'LANGKAH 10: SELEKSI',tit:'Ekstraksi Sampel dari Populasi',v:function(R){return 'Top stratum ≥ '+jt(R.I);},
+  con:'Pilih sampel dengan seleksi sistematis atas Rupiah kumulatif (probability proportional to size). Mulai dari titik awal acak, setiap kelipatan interval menunjuk satu pelanggan. Saldo ≥ interval pasti terpilih (top stratum).',
+  eja:function(R){var t=MIS.filter(function(m){return m[1]>=R.I;}).map(function(m){return m[0];});return 'Top stratum yang terpilih dan memiliki salah saji: <b>'+(t.length?t.join(', '):'tidak ada')+'</b>. Pelanggan besar lain seperti PT Pilar Utama, CV Bangun Persada, TB Sinar Enos, dan PT Mitra Beton juga pasti terpilih.';},
+  wn:'Pelanggan yang saldonya lebih dari 2× interval bisa ditunjuk dua kali, tetapi tetap diuji satu kali.'},
+ {id:'s11',ph:2,x:528,y:296,w:330,h:86,lab:'LANGKAH 11: PENGUJIAN',tit:'Pelaksanaan Prosedur Audit',v:function(){return '5 pelanggan berselisih';},
+  con:'Lakukan prosedur audit atas setiap item sampel. Untuk piutang, prosedur utamanya konfirmasi positif; jika tidak dibalas, lakukan prosedur alternatif (pelunasan setelah tanggal neraca, dokumen pengiriman).',
+  eja:function(){return '<table><tr><th>Pelanggan</th><th class="n">Salah saji</th></tr><tr><td>PT Graha Karya (bill-and-hold)</td><td class="n">870.240.000</td></tr><tr><td>PT Wijaya Kusuma (cutoff)</td><td class="n">719.280.000</td></tr><tr><td>TB Jaya Sakti (lapping)</td><td class="n">68.250.000</td></tr><tr><td>TB Sentosa Abadi (lapping)</td><td class="n">11.670.000</td></tr><tr><td>TB Karya Mandiri (kurang saji)</td><td class="n">(128.205.000)</td></tr></table>';},
+  wn:'Item yang tidak dapat diuji sama sekali diperlakukan sebagai salah saji 100%.'},
+ {id:'s12',ph:3,x:962,y:100,w:330,h:112,lab:'LANGKAH 12: GENERALISASI',tit:'Proyeksi Salah Saji Populasi',v:function(R){return 'UML '+jt(R.uml);},
+  con:'Generalisasi dari sampel ke populasi. Salah saji top stratum dijumlahkan langsung. Untuk item di bawah interval: tainting = salah saji ÷ nilai buku, proyeksi = tainting × interval. UML = top stratum + proyeksi + precision dasar + tambahan risiko sampling.',
+  eja:function(R){var h='<table><tr><td>Salah saji top stratum</td><td class="n">'+(st.mode>0?'0 (sudah AJE)':rp(R.top))+'</td></tr>';if(st.mode===2){h+='<tr><td>Proyeksi lapping (Depo Semarang diuji 100%, dikoreksi AJE-4)</td><td class="n">0</td></tr>';} else R.rows.forEach(function(r){h+='<tr><td>Proyeksi '+r.c+' ('+(r.t*100).toFixed(2).replace('.',',')+'%)</td><td class="n">'+rp(r.p)+'</td></tr>';});
+    h+='<tr><td>Precision dasar ('+jt(R.I)+' × '+R.f[0].toFixed(2).replace('.',',')+')</td><td class="n">'+rp(R.basic)+'</td></tr><tr><td>Tambahan risiko sampling</td><td class="n">'+(st.mode===2?'0':rp(R.inc))+'</td></tr><tr><th>UML lebih saji</th><th class="n">'+rp(R.uml)+'</th></tr><tr><td>UML kurang saji (TB Karya Mandiri, tainting '+(R.ut*100).toFixed(2).replace('.',',')+'%)</td><td class="n">'+rp(R.umlU)+'</td></tr></table>';return h;},
+  wn:'Precision dasar tetap ada walau tidak ditemukan salah saji sama sekali. Itulah "harga" karena hanya memeriksa sampel.'},
+ {id:'s13',ph:3,x:962,y:262,w:330,h:86,lab:'LANGKAH 13: ANALISIS',tit:'Analisis Penyebab Salah Saji',v:function(){return 'Cutoff · bill-and-hold · lapping';},
+  con:'Selain angka, auditor menganalisis sifat dan penyebab setiap salah saji: kesalahan biasa atau kesengajaan, terisolasi atau sistematis, dan apakah memengaruhi area audit lain.',
+  eja:function(){return 'Cutoff dan bill-and-hold terkait tekanan target dan bonus Q4, sehingga <b>disengaja</b>. Lapping terkonsentrasi di <b>Depo Semarang</b> dan merupakan indikasi kecurangan (SA 240). Kurang saji TB Karya Mandiri adalah kelalaian penagihan.';},
+  wn:'Salah saji yang disengaja tetap signifikan walaupun nilainya kecil.'},
+ {id:'s14',ph:3,dec:true,x:977,y:400,w:300,h:116,lab:'LANGKAH 14',tit:'Bound ≤ TM?',v:function(R){return (R.uml/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+(R.ok?' ≤ ':' > ')+(st.tm/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt';},
+  con:'Putuskan apakah populasi dapat diterima: bandingkan UML dengan TM. Jika UML ≤ TM, saldo diterima. Jika UML > TM, auditor meminta koreksi, memperluas sampel, melakukan prosedur lain, atau memodifikasi opini.',
+  eja:function(R){return 'UML <b>'+rp(R.uml)+'</b> '+(R.ok?'≤':'>')+' TM <b>'+rp(st.tm)+'</b> &rarr; <b class="'+(R.ok?'ok':'no')+'">'+(R.ok?'LOLOS: saldo wajar':'GAGAL: saldo belum dapat diterima')+'</b>.'+(R.ok?'<br>Semua salah saji yang diketahui sudah dikoreksi dan Depo Semarang diuji 100%, sehingga tidak ada proyeksi tersisa.':'<br>Setelah klien membukukan AJE-1 dan AJE-2, UML turun menjadi '+rp(R.umlA)+', masih di atas TM. Auditor lalu memisahkan Depo Semarang sebagai strata tersendiri dan mengonfirmasi seluruh pelanggannya (skenario ketiga).');},
+  wn:'Yang dibandingkan dengan TM adalah UML, bukan salah saji yang ditemukan. UML sudah memperhitungkan risiko sampling.'},
+ {id:'ok',ph:3,status:true,x:1322,y:416,w:130,h:84,lab:'STATUS: LOLOS',tit:'Saldo Wajar',v:function(){return '';},
+  con:'Saldo diterima. Salah saji yang diketahui tetap diusulkan sebagai AJE, dan salah saji yang diproyeksikan dicatat di ikhtisar salah saji (SUM).',
+  eja:function(R){return R.ok?'Setelah semua salah saji yang diketahui dikoreksi (AJE-1 s.d. AJE-4) dan Depo Semarang diuji 100%, tidak ada lagi salah saji yang perlu diproyeksikan. UML tinggal precision dasar = TM, sehingga piutang PT EJA dapat diterima.':'Belum tercapai: UML masih di atas TM. Pilih skenario "Semua AJE + Semarang 100%" untuk melihat kapan saldo lolos. Menaikkan TM tidak menolong: dengan EM = 0, precision dasar selalu sama dengan TM, jadi setiap salah saji yang tersisa membuat UML > TM.';},
+  wn:''}
+];
+var E=[
+ {f:'s1',t:'s3',c:'b',d:'M258,192 L258,216'},
+ {f:'s3',t:'s6',c:'b',d:'M258,312 L258,336'},
+ {f:'s6',t:'s9',c:'b',d:'M258,432 L258,456'},
+ {f:'s9',t:'s10',c:'b',d:'M438,504 L520,504 L520,156 L528,156'},
+ {f:'s10',t:'s11',c:'p',d:'M693,212 L693,296'},
+ {f:'s11',t:'s12',c:'p',d:'M693,382 L693,560 L955,560 L955,156 L962,156'},
+ {f:'s12',t:'s13',c:'t',d:'M1127,212 L1127,262'},
+ {f:'s13',t:'s14',c:'t',d:'M1127,348 L1127,400'},
+ {f:'s14',t:'ok',c:'g',d:'M1277,458 L1322,458',solid:true,lab:'Ya',lx:1298,ly:448},
+ {f:'s14',t:'s9',c:'r',d:'M1127,516 L1127,606 L358,606 L358,552',lab:'Tidak: AJE / perluas sampel / prosedur lain',lx:760,ly:598}
+];
+var ORDER=['s1','s3','s6','s9','s10','s11','s12','s13','s14'];
+
+function colr(c){return 'var(--'+c+')';}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function draw(){
+  var R=calc(), g='';
+  g+='<defs>';['b','p','t','g','r'].forEach(function(c){g+='<marker id="m'+c+'" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="'+colr(c)+'"/></marker>';});g+='</defs>';
+  // fase
+  [[1,48,30,415],[2,490,30,410],[3,925,30,540]].forEach(function(p){var c=PH[p[0]].c;
+    g+='<rect x="'+p[1]+'" y="'+p[2]+'" width="'+p[3]+'" height="600" rx="4" fill="var(--'+c+'-bg)" stroke="var(--'+c+'-bd)" stroke-width="1.5"/>';
+    g+='<text x="'+(p[1]+20)+'" y="68" class="ph-t" fill="'+colr(c)+'">'+PH[p[0]].n+'</text>';});
+  // panah
+  E.forEach(function(e){
+    var lit=st.lit.indexOf(e.f)>=0&&st.lit.indexOf(e.t)>=0;
+    var active = e.t==='ok'?R.ok : e.t==='s9'&&e.f==='s14' ? !R.ok : true;
+    g+='<path class="ed'+(lit?' lit':'')+'" d="'+e.d+'" stroke="'+colr(e.c)+'" marker-end="url(#m'+e.c+')"'+(e.solid?' style="stroke-dasharray:none"':'')+(active?'':' opacity=".3"')+'/>';
+    if(e.lab) g+='<text x="'+e.lx+'" y="'+e.ly+'" font-size="12.5" font-weight="700" fill="'+colr(e.c)+'" text-anchor="middle"'+(active?'':' opacity=".4"')+' style="font-family:var(--mono)">'+e.lab+'</text>';
+  });
+  // kotak
+  C.forEach(function(c){
+    var col=colr(PH[c.ph].c), sel=st.sel===c.id, lit=st.lit.indexOf(c.id)>=0, cls='card'+(sel?' sel':'')+(lit?' lit':'');
+    g+='<g class="'+cls+'" tabindex="0" role="button" data-id="'+c.id+'" aria-label="'+esc(c.lab+': '+c.tit)+'">';
+    if(c.dec){
+      var cx=c.x+c.w/2, cy=c.y+c.h/2;
+      g+='<polygon class="bx" points="'+cx+','+c.y+' '+(c.x+c.w)+','+cy+' '+cx+','+(c.y+c.h)+' '+c.x+','+cy+'" fill="var(--card)" stroke="'+(R.ok?'var(--g)':'var(--b)')+'" stroke-width="'+(sel?3:2)+'"/>';
+      g+='<text x="'+cx+'" y="'+(cy-12)+'" class="c-lab" fill="var(--b)" text-anchor="middle">'+c.lab+'</text>';
+      g+='<text x="'+cx+'" y="'+(cy+8)+'" class="c-tit" text-anchor="middle" style="font-size:15px">'+c.tit+'</text>';
+      g+='<text x="'+cx+'" y="'+(cy+26)+'" class="c-val" text-anchor="middle" fill="'+(R.ok?'var(--g)':'var(--r)')+'" style="fill:'+(R.ok?'var(--g)':'var(--r)')+';font-size:11px">'+esc(c.v(R))+'</text>';
+    } else if(c.status){
+      var okc=R.ok?'var(--g)':'var(--muted)';
+      g+='<rect class="bx" x="'+c.x+'" y="'+c.y+'" width="'+c.w+'" height="'+c.h+'" rx="4" fill="'+(R.ok?'var(--g-bg)':'var(--card)')+'" stroke="'+okc+'" stroke-width="'+(sel?3:2.2)+'"'+(R.ok?'':' stroke-dasharray="5 4"')+'/>';
+      g+='<text x="'+(c.x+c.w/2)+'" y="'+(c.y+32)+'" class="c-lab" fill="'+okc+'" text-anchor="middle" style="font-size:12px">'+c.lab+'</text>';
+      g+='<text x="'+(c.x+c.w/2)+'" y="'+(c.y+58)+'" font-weight="700" font-size="15" fill="'+okc+'" text-anchor="middle">'+c.tit+'</text>';
+    } else {
+      g+='<rect class="bx" x="'+c.x+'" y="'+c.y+'" width="'+c.w+'" height="'+c.h+'" rx="4" fill="var(--card)" stroke="'+col+'" stroke-width="'+(sel?3:(c.strong?2.6:1.8))+'"/>';
+      g+='<rect x="'+c.x+'" y="'+c.y+'" width="9" height="'+c.h+'" rx="2" fill="'+col+'"/>';
+      g+='<text x="'+(c.x+24)+'" y="'+(c.y+29)+'" class="c-lab" fill="'+col+'">'+c.lab+'</text>';
+      g+='<text x="'+(c.x+24)+'" y="'+(c.y+53)+'" class="c-tit">'+c.tit+'</text>';
+      g+='<text x="'+(c.x+24)+'" y="'+(c.y+c.h-13)+'" class="c-val">'+esc(c.v(R))+'</text>';
+    }
+    g+='</g>';
+  });
+  document.getElementById('svg').innerHTML=g;
+  Array.prototype.forEach.call(document.querySelectorAll('.card'),function(el){
+    var id=el.getAttribute('data-id');
+    el.onclick=function(){stop();st.sel=id;render();};
+    el.onkeydown=function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();stop();st.sel=id;render();}};
+  });
+  return R;
+}
+function panels(R){
+  var c=C.filter(function(x){return x.id===st.sel;})[0], col=colr(PH[c.ph].c);
+  document.getElementById('concept').innerHTML='<div class="tag" style="color:'+col+'">'+PH[c.ph].n+' · '+c.lab+'</div><h2>'+c.tit+'</h2><div class="box"><span class="h">KONSEP BAB 17</span>'+c.con+'</div>'+(c.wn?'<div class="box warn"><span class="h">PERHATIKAN</span>'+c.wn+'</div>':'');
+  document.getElementById('eja').innerHTML='<div class="tag" style="color:var(--muted)">PENERAPAN DI PT ENOS JAYA ABADI</div><h2 style="font-size:17px">'+c.tit+'</h2><div>'+c.eja(R)+'</div>';
+}
+function kp(R){document.getElementById('kp').innerHTML='<span>Interval <b>'+jt(R.I)+'</b></span><span>n <b>'+R.n+'</b></span><span>UML <b class="'+(R.ok?'ok':'no')+'">'+jt(R.uml)+'</b></span><span>Keputusan <b class="'+(R.ok?'ok':'no')+'">'+(R.ok?'LOLOS':'GAGAL')+'</b></span>';document.getElementById('tmv').textContent=jt(st.tm);}
+function render(){var R=draw();panels(R);kp(R);}
+
+var timer=null;
+function stop(){if(timer){clearInterval(timer);timer=null;}st.lit=[];}
+document.getElementById('play').onclick=function(){
+  stop(); var R=calc(), path=ORDER.concat(R.ok?['ok']:['s9']), k=0;
+  st.lit=[path[0]]; st.sel=path[0]; render();
+  timer=setInterval(function(){k++; if(k>=path.length){clearInterval(timer);timer=null;return;} st.lit.push(path[k]); st.sel=path[k]; render();},1100);
+};
+document.getElementById('reset').onclick=function(){stop();st.tm=532500000;st.aria=5;st.mode=0;st.sel='s9';document.getElementById('tm').value=532.5;document.getElementById('aria').value='5';segs();render();};
+document.getElementById('tm').oninput=function(){st.tm=this.value*1e6;render();};
+document.getElementById('aria').onchange=function(){st.aria=+this.value;render();};
+function segs(){Array.prototype.forEach.call(document.querySelectorAll('#sc button'),function(b){b.classList.toggle('on',+b.getAttribute('data-s')===st.mode);});}
+Array.prototype.forEach.call(document.querySelectorAll('#sc button'),function(b){b.onclick=function(){st.mode=+b.getAttribute('data-s');segs();st.sel='s14';render();};});
+render();
+})();
+</script>
+</body>
+</html>
