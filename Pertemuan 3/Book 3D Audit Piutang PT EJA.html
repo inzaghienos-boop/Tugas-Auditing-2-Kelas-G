@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buku Audit Piutang</title>
+<style>
+:root{
+  --desk:#2d2a26; --desk2:#3a352f; --paper:#fbf7ee; --paper2:#f3ecdc; --ink:#24292f; --muted:#6b6458;
+  --line:#ddd2bd; --accent:#c0612b; --accent2:#2e5a88; --good:#2f7d4f; --bad:#b03a2e; --cover:#1f3a5a; --chip:#efe6d3;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --desk:#121417; --desk2:#1a1d22; --paper:#22262c; --paper2:#1c2025; --ink:#ebe6dc; --muted:#a39b8d; --line:#3a3f47; --accent:#e48a4f; --accent2:#8fb8e3; --good:#5cc08a; --bad:#ef7a6c; --cover:#17304d; --chip:#2b3038; }
+}
+:root[data-theme="dark"]{ --desk:#121417; --desk2:#1a1d22; --paper:#22262c; --paper2:#1c2025; --ink:#ebe6dc; --muted:#a39b8d; --line:#3a3f47; --accent:#e48a4f; --accent2:#8fb8e3; --good:#5cc08a; --bad:#ef7a6c; --cover:#17304d; --chip:#2b3038; }
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at 50% 30%,var(--desk2),var(--desk) 70%);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;padding:18px 16px 30px}
+.top{max-width:1180px;margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#e9e2d4}
+.top b{font-size:15px;letter-spacing:.04em}
+.top .ctl{display:flex;gap:8px}
+.top button{border:1px solid #6b6458;background:transparent;color:#e9e2d4;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.stage{perspective:2400px;max-width:1180px;margin:0 auto}
+.book{position:relative;display:grid;grid-template-columns:1fr 1fr;transform:rotateX(10deg);transform-style:preserve-3d;min-height:640px;filter:drop-shadow(0 30px 30px rgba(0,0,0,.45))}
+.page{position:relative;background:var(--paper);padding:30px 34px 50px;overflow:hidden;min-height:640px}
+.page.l{border-radius:10px 2px 2px 10px;background:linear-gradient(to left,rgba(0,0,0,.10),transparent 9%),var(--paper)}
+.page.r{border-radius:2px 10px 10px 2px;background:linear-gradient(to right,rgba(0,0,0,.12),transparent 9%),var(--paper)}
+.leaf{position:absolute;top:0;width:50%;height:100%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.45,.05,.25,1);z-index:5}
+.leaf .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.leaf .back{transform:rotateY(180deg)}
+.pn{position:absolute;bottom:16px;font-size:12px;color:var(--muted)}
+.page.l .pn{left:34px}.page.r .pn{right:34px}
+.chap{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:30px;line-height:1.15;margin:6px 0 10px}
+h2{font-size:23px;line-height:1.2;margin:4px 0 12px}
+h3{font-size:16px;margin:14px 0 6px}
+p{margin:0 0 10px}
+.hook{font-size:17px;font-style:italic;color:var(--accent2);border-left:3px solid var(--accent2);padding-left:12px;margin:8px 0 14px}
+.formula{font-family:Consolas,"Cascadia Mono",monospace;background:var(--paper2);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:8px 0 12px;font-size:14px}
+.sticky{position:relative;background:#f7e48f;color:#3b3412;padding:10px 12px;border-radius:2px;box-shadow:0 6px 12px rgba(0,0,0,.18);transform:rotate(-1.2deg);font-size:13.5px;margin:12px 0}
+.flap{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.flap button{width:100%;text-align:left;background:var(--chip);border:0;padding:10px 12px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.flap .ans{max-height:0;overflow:hidden;transition:max-height .5s ease;padding:0 12px;font-size:14px}
+.flap.open .ans{max-height:400px;padding:10px 12px}
+.lab{position:relative;background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:14px;transform-origin:50% 100%;box-shadow:0 14px 18px -10px rgba(0,0,0,.35)}
+.pop .lab{animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{transform:perspective(900px) rotateX(-75deg);opacity:0}to{transform:none;opacity:1}}
+.labt{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:8px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px;font-size:13px;cursor:pointer;text-align:left;color:var(--ink);font-family:inherit;box-shadow:0 3px 0 var(--line);transition:transform .15s}
+.tile:hover{transform:translateY(-2px)}
+.tile.on{border-color:var(--accent);box-shadow:0 3px 0 var(--accent)}
+.tile b{display:block;font-size:13.5px}
+.detail{margin-top:10px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;min-height:96px}
+.env{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.env button{position:relative;height:66px;border:1px solid var(--line);border-radius:6px;background:var(--paper);cursor:pointer;font:inherit;font-size:12px;color:var(--ink);padding:24px 6px 4px;overflow:hidden}
+.env button::before{content:"";position:absolute;left:0;right:0;top:0;height:22px;background:linear-gradient(to bottom right,transparent 49%,var(--line) 50%,transparent 51%),linear-gradient(to bottom left,transparent 49%,var(--line) 50%,transparent 51%);transition:transform .4s;transform-origin:top}
+.env button.op::before{transform:rotateX(180deg)}
+.env button.dif{border-color:var(--bad);color:var(--bad);font-weight:600}
+.env button.ok{border-color:var(--good);color:var(--good)}
+.tl{position:relative;margin:4px 0 10px}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-bottom:1px dashed var(--line);padding:7px 0;font-size:13.5px}
+.row .b{display:flex;gap:6px}
+.row button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;padding:4px 9px;font:inherit;font-size:12.5px;cursor:pointer}
+.row button.sel.right{background:var(--good);color:#fff;border-color:var(--good)}
+.row button.sel.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
+.fb{font-size:12.5px;color:var(--muted);grid-column:1/-1}
+.sl{display:grid;grid-template-columns:110px 1fr 54px;gap:8px;align-items:center;font-size:13.5px;margin:6px 0}
+.sl input{accent-color:var(--accent)}
+.gauge{height:16px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0 4px;position:relative}
+.gauge i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.gauge s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.q{margin:0 0 10px}
+.q p{margin:0 0 5px;font-weight:600;font-size:14px}
+.q label{display:block;font-size:13.5px;padding:3px 6px;border-radius:6px;cursor:pointer}
+.q label.right{background:color-mix(in srgb,var(--good) 18%,transparent)}
+.q label.wrong{background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.stars{font-size:30px;letter-spacing:4px;color:#e0a526}
+.btn{border:0;background:var(--accent);color:#fff;border-radius:9px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.cover{background:linear-gradient(135deg,var(--cover),#0f2236);color:#f3ead8}
+.cover .chap{color:#f0b183}
+.cover h1{font-size:38px;color:#fff}
+.toc a{display:flex;justify-content:space-between;border-bottom:1px dotted var(--line);padding:8px 0;color:var(--ink);text-decoration:none;cursor:pointer}
+.toc a:hover{color:var(--accent)}
+.nav{max-width:1180px;margin:16px auto 0;display:flex;justify-content:center;align-items:center;gap:14px;color:#e9e2d4}
+.nav button{border:0;background:#e9e2d4;color:#2d2a26;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer}
+.nav button:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:6px}.dots i{width:9px;height:9px;border-radius:50%;background:#6b6458}.dots i.on{background:#e9e2d4}
+@media (max-width:860px){
+  .book{grid-template-columns:1fr;transform:none;min-height:0}
+  .page{min-height:0}
+  .page.l{border-radius:10px 10px 0 0;background:var(--paper)}
+  .page.r{border-radius:0 0 10px 10px;background:var(--paper)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .leaf{display:none}
+}
+@media (prefers-reduced-motion: reduce){ .leaf{transition:none} .pop .lab{animation:none} }
+</style>
+</head>
+<body>
+<div class="top"><b>Buku Hidup &middot; Audit Piutang Usaha (Arens Bab 16)</b><div class="ctl"><button id="theme" type="button">Ganti tema</button></div></div>
+<div class="stage"><div class="book" id="book"><div class="page l" id="L"></div><div class="page r" id="R"></div></div></div>
+<div class="nav"><button id="prev" type="button" aria-label="Halaman sebelumnya">&#8592;</button><div class="dots" id="dots"></div><button id="next" type="button" aria-label="Halaman berikutnya">&#8594;</button></div>
+
+<template id="s0l"><div class="cover" style="position:absolute;inset:0;padding:44px 40px">
+  <div class="chap">Auditing 2 &middot; Bab 16</div>
+  <h1>Menyelesaikan Pengujian Siklus Penjualan: Piutang Usaha</h1>
+  <p style="opacity:.85;font-size:16px">Studi kasus PT Enos Jaya Abadi, produsen baja ringan, genteng metal, dan bata ringan. Tahun buku 31 Desember 2025.</p>
+  <div style="margin-top:60px;font-size:14px;opacity:.8">Piutang usaha di buku<br><span style="font-size:34px;font-weight:700;color:#fff">Rp 41,38 miliar</span><br>Berapa yang benar-benar ada, milik 2025, dan bisa ditagih?</div>
+</div></template>
+<template id="s0r"><div>
+  <div class="chap">Daftar isi</div><h2>Isi buku</h2>
+  <div class="toc">
+    <a data-go="1"><span>1. Dari transaksi ke saldo</span><span>2</span></a>
+    <a data-go="2"><span>2. Konfirmasi piutang</span><span>4</span></a>
+    <a data-go="3"><span>3. Pisah batas (cutoff)</span><span>6</span></a>
+    <a data-go="4"><span>4. Nilai realisasi &amp; cadangan</span><span>8</span></a>
+    <a data-go="5"><span>5. Tantangan akhir</span><span>10</span></a>
+  </div>
+  <div class="sticky">Cara membaca: halaman kiri berisi teori singkat, halaman kanan berisi lab pop-up yang bisa kamu mainkan. Pakai tombol panah atau tombol &larr; &rarr; di keyboard.</div>
+  <p style="font-size:13px;color:var(--muted)">Lanjutan dari Pertemuan 1 (vouching &amp; tracing) dan Pertemuan 2 (attribute sampling). Data kasus fiktif.</p>
+</div></template>
+
+<template id="s1l"><div>
+  <div class="chap">Bab 1</div><h2>Dari transaksi ke saldo</h2>
+  <p class="hook">Di Pertemuan 2, tiga pengendalian kunci terbukti tidak efektif. Lalu apa yang harus auditor lakukan?</p>
+  <p>Jika pengendalian tidak dapat diandalkan, <b>risiko pengendalian naik</b>. Agar risiko deteksi turun, auditor harus mengumpulkan lebih banyak bukti dari <b>pengujian rincian saldo</b> (tests of details of balances).</p>
+  <div class="formula">Risiko deteksi yang dapat diterima = AAR &divide; (IR &times; CR)<br>CR naik &rArr; risiko deteksi turun &rArr; uji rincian saldo diperluas</div>
+  <p>Pengujian rincian saldo diarahkan ke <b>tujuan audit terkait saldo</b> (balance-related audit objectives). Setiap tujuan punya prosedurnya sendiri.</p>
+  <div class="flap" id="f1"><button type="button">Tebak dulu: tujuan mana yang paling berisiko di PT EJA?</button><div class="ans">Tiga sekaligus: <b>keberadaan</b> (ada bill-and-hold dan lapping), <b>pisah batas</b> (faktur terbit sebelum barang dikirim), dan <b>nilai realisasi</b> (pelanggan melewati limit kredit). Ketiganya cocok dengan pengendalian yang gagal di Pertemuan 2: A1, A3, dan A5.</div></div>
+</div></template>
+<template id="s1r"><div>
+  <div class="chap">Lab 1</div><h2>Peta tujuan audit saldo</h2>
+  <div class="lab"><div class="labt">Klik tiap tujuan</div><div class="tiles" id="tiles"></div><div class="detail" id="tileD">Pilih salah satu tujuan untuk melihat prosedur dan hasilnya di PT EJA.</div></div>
+</div></template>
+
+<template id="s2l"><div>
+  <div class="chap">Bab 2</div><h2>Konfirmasi piutang</h2>
+  <p class="hook">Bukti terbaik tentang keberadaan piutang datang dari pihak luar: pelanggan itu sendiri.</p>
+  <p><b>Konfirmasi positif</b>: pelanggan diminta selalu membalas, setuju atau tidak. Buktinya kuat, tetapi perlu tindak lanjut jika tidak dibalas.</p>
+  <p><b>Konfirmasi negatif</b>: pelanggan hanya membalas jika tidak setuju. Murah, tetapi lemah. Cocok untuk banyak saldo kecil saat pengendalian efektif.</p>
+  <p>Auditor <b>mengendalikan sendiri</b> pengiriman dan penerimaan konfirmasi (SA 505). Jika tidak ada balasan, lakukan <b>prosedur alternatif</b>: periksa pelunasan setelah tanggal neraca, atau dokumen pengiriman.</p>
+  <div class="flap"><button type="button">Kenapa PT EJA wajib pakai konfirmasi positif?</button><div class="ans">Pengendalian lemah dan ada indikasi kecurangan (lapping). Saldo kontraktor juga besar. Pada kondisi ini konfirmasi negatif tidak memberi bukti yang cukup, karena diam belum tentu berarti setuju.</div></div>
+  <div class="sticky">Selisih konfirmasi belum tentu salah saji. Bisa saja perbedaan waktu (barang atau uang masih di jalan). Selidiki dulu penyebabnya.</div>
+</div></template>
+<template id="s2r"><div>
+  <div class="chap">Lab 2</div><h2>Buka amplop balasan</h2>
+  <div class="lab"><div class="labt">Klik amplop untuk membaca balasan</div><div class="env" id="env"></div><div class="detail" id="envD">9 konfirmasi positif dikirim langsung oleh auditor.</div><p style="font-size:13px;margin:8px 0 0" id="envC"></p></div>
+</div></template>
+
+<template id="s3l"><div>
+  <div class="chap">Bab 3</div><h2>Pisah batas (cutoff)</h2>
+  <p class="hook">Satu hari bisa mengubah laba setahun.</p>
+  <p>Penjualan menjadi pendapatan saat <b>pengendalian barang berpindah</b> ke pelanggan (PSAK 72), biasanya saat barang dikirim atau diterima. Yang menentukan adalah <b>tanggal surat jalan</b>, bukan tanggal faktur.</p>
+  <h3>Tiga jenis cutoff di siklus penjualan</h3>
+  <p><b>Penjualan</b>: cocokkan faktur dan surat jalan beberapa hari sebelum dan sesudah 31/12.<br><b>Penerimaan kas</b>: kas yang diterima 31/12 harus tercatat 31/12.<br><b>Retur</b>: retur yang diterima 2025 harus dikreditkan di 2025.</p>
+  <div class="flap"><button type="button">Bill-and-hold: kapan boleh diakui sebelum dikirim?</button><div class="ans">Hanya jika keempat syarat terpenuhi: ada alasan substantif dari pelanggan (misalnya permintaan tertulis), barang diidentifikasi terpisah sebagai milik pelanggan, siap diserahkan, dan tidak bisa dipakai untuk pelanggan lain. FJ-25-09597 tidak memenuhi satu pun.</div></div>
+</div></template>
+<template id="s3r"><div>
+  <div class="chap">Lab 3</div><h2>Masukkan ke tahun yang benar</h2>
+  <div class="lab"><div class="labt">Pilih tahun pengakuan pendapatan</div><div id="cut"></div><p style="font-size:13.5px;margin:8px 0 0" id="cutS"></p></div>
+</div></template>
+
+<template id="s4l"><div>
+  <div class="chap">Bab 4</div><h2>Nilai realisasi &amp; cadangan</h2>
+  <p class="hook">Piutang Rp 41 miliar tidak berarti kas Rp 41 miliar.</p>
+  <p>Piutang disajikan sebesar jumlah yang diperkirakan dapat ditagih. Selisihnya ditampung di <b>cadangan kerugian piutang (CKP)</b>.</p>
+  <p>Auditor menguji CKP dengan <b>neraca saldo umur piutang</b> (aged trial balance): makin lama menunggak, makin besar tarif kerugiannya.</p>
+  <div class="formula">CKP = &Sigma; (saldo per kelompok umur &times; tarif kerugian)</div>
+  <p>Manajemen EJA memakai tarif <b>3% rata</b> untuk semua piutang, yaitu Rp 1,24 miliar. Masalahnya, tarif rata mengabaikan piutang yang sudah lama menunggak.</p>
+  <div class="sticky">CV Bangun Persada setuju dengan saldonya, tetapi minta dicicil 6 bulan dan sudah melewati limit kredit. Konfirmasi membuktikan <i>keberadaan</i>, bukan <i>kemampuan bayar</i>.</div>
+</div></template>
+<template id="s4r"><div>
+  <div class="chap">Lab 4</div><h2>Atur tarif, lihat CKP</h2>
+  <div class="lab"><div class="labt">Piutang setelah koreksi cutoff &amp; lapping</div><div id="ckp"></div></div>
+</div></template>
+
+<template id="s5l"><div>
+  <div class="chap">Bab 5</div><h2>Rangkuman koreksi</h2>
+  <table>
+    <tr><th>Koreksi</th><th class="n">Piutang (Rp jt)</th></tr>
+    <tr><td>AJE-1 Cutoff FJ-25-09599</td><td class="n">(719,3)</td></tr>
+    <tr><td>AJE-2 Bill-and-hold FJ-25-09597</td><td class="n">(870,2)</td></tr>
+    <tr><td>AJE-3 Belum ditagih SJ-25-11395</td><td class="n">128,2</td></tr>
+    <tr><td>AJE-4 Kas hilang (lapping)</td><td class="n">(75,9)</td></tr>
+    <tr><td>AJE-5 Tambahan CKP</td><td class="n">(425,9)</td></tr>
+    <tr><th>Piutang bersih: 40.140 &rarr; 38.177</th><th class="n">(1.963,1)</th></tr>
+  </table>
+  <p style="margin-top:12px">Retur Rp 17,1 jt tanpa nota kredit tetap dicatat di SUM karena di bawah batas trivial.</p>
+  <div class="sticky">Penyajian &amp; pengungkapan: saldo TB Sinar Enos Rp 484,3 jt wajib diungkapkan sebagai pihak berelasi di CALK.</div>
+</div></template>
+<template id="s5r"><div>
+  <div class="chap">Tantangan akhir</div><h2>Kuis 5 soal</h2>
+  <div class="lab"><div id="quiz"></div><button class="btn" id="qb" type="button">Periksa jawaban</button><div id="qr" style="margin-top:10px"></div></div>
+</div></template>
+
+<script>
+(function(){
+'use strict';
+var root=document.documentElement;
+document.getElementById('theme').onclick=function(){var d=root.getAttribute('data-theme')?root.getAttribute('data-theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches;root.setAttribute('data-theme',d?'light':'dark');};
+var N=6, cur=0, busy=false;
+var L=document.getElementById('L'), R=document.getElementById('R'), book=document.getElementById('book');
+function tpl(id){return document.getElementById(id).innerHTML;}
+function fill(el,id,pn){el.innerHTML=tpl(id)+(pn?'<div class="pn">'+pn+'</div>':'');}
+function fmt(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+
+function show(i){
+  fill(L,'s'+i+'l',i?i*2:''); fill(R,'s'+i+'r',i*2+1);
+  R.classList.remove('pop'); void R.offsetWidth; R.classList.add('pop');
+  wire(i); nav();
+}
+function flip(to){
+  if(busy||to===cur||to<0||to>=N) return;
+  if(matchMedia('(max-width:860px)').matches||matchMedia('(prefers-reduced-motion: reduce)').matches){cur=to;show(cur);window.scrollTo(0,0);return;}
+  busy=true;
+  var fwd=to>cur, leaf=document.createElement('div');
+  leaf.className='leaf'; leaf.style.left='50%'; leaf.style.transformOrigin='0 50%';
+  var front=document.createElement('div'), back=document.createElement('div');
+  front.className='face page r'; back.className='face back page l';
+  if(fwd){
+    front.innerHTML=R.innerHTML; back.innerHTML=tpl('s'+to+'l');
+    fill(R,'s'+to+'r',to*2+1); wire(to,true);
+    leaf.style.transform='rotateY(0deg)';
+  } else {
+    leaf.style.transform='rotateY(-180deg)';
+    front.innerHTML=tpl('s'+to+'r'); back.innerHTML=L.innerHTML;
+    fill(L,'s'+to+'l',to?to*2:'');
+  }
+  leaf.appendChild(front); leaf.appendChild(back); book.appendChild(leaf);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){leaf.style.transform=fwd?'rotateY(-180deg)':'rotateY(0deg)';});});
+  setTimeout(function(){leaf.remove();cur=to;show(cur);busy=false;},880);
+}
+function nav(){
+  document.getElementById('prev').disabled=cur===0; document.getElementById('next').disabled=cur===N-1;
+  var d='';for(var i=0;i<N;i++)d+='<i class="'+(i===cur?'on':'')+'"></i>';document.getElementById('dots').innerHTML=d;
+}
+document.getElementById('prev').onclick=function(){flip(cur-1);};
+document.getElementById('next').onclick=function(){flip(cur+1);};
+document.addEventListener('keydown',function(e){if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')flip(cur+1);if(e.key==='ArrowLeft')flip(cur-1);});
+
+/* -------- isi interaktif -------- */
+var OBJ=[
+  ['Tie-in','Detail tie-in','Jumlahkan neraca saldo umur, cocokkan ke buku besar.','Rp 41,38 M = buku besar. Tidak ada selisih.'],
+  ['Keberadaan','Existence','Konfirmasi positif ke 9 pelanggan.','Bill-and-hold Rp 870 jt dibantah pelanggan; lapping Rp 75,9 jt terungkap.'],
+  ['Kelengkapan','Completeness','Tracing surat jalan ke faktur; jumlahkan neraca saldo.','SJ-25-11395 belum ditagih (+Rp 128,2 jt), juga terungkap dari konfirmasi TB Karya Mandiri.'],
+  ['Akurasi','Accuracy','Cocokkan saldo per pelanggan dengan faktur & pelunasan.','Saldo TB Jaya Sakti, Sentosa Abadi, dan Maju Jaya salah akibat posting silang.'],
+  ['Klasifikasi','Classification','Pisahkan piutang usaha, pihak berelasi, dan piutang lain.','TB Sinar Enos disajikan & diungkapkan sebagai pihak berelasi.'],
+  ['Pisah batas','Cutoff','Bandingkan faktur & surat jalan ±10 hari dari 31/12.','FJ-25-09599 dikirim 03/01/2026 (−Rp 719,3 jt).'],
+  ['Nilai realisasi','Realizable value','Hitung ulang CKP dengan neraca saldo umur.','CKP kurang Rp 425,9 jt (lihat Bab 4).'],
+  ['Hak','Rights','Periksa apakah piutang dijaminkan atau dijual (anjak piutang).','Tidak ada piutang yang dijaminkan; dicek ke perjanjian kredit bank.'],
+  ['Penyajian','Presentation & disclosure','Periksa pengungkapan di CALK.','Wajib ungkap saldo pihak berelasi dan kebijakan CKP.']
+];
+var CONF=[
+  ['PT Graha Karya',1749360000,879120000,'"Barang FJ-25-09597 belum kami terima."','Bill-and-hold tidak sah'],
+  ['PT Wijaya Kusuma',1165278000,445998000,'"FJ-25-09599 kami terima 3 Januari 2026."','Cutoff'],
+  ['TB Karya Mandiri',111329250,239534250,'"Termasuk kiriman 3.000 lembar genteng 22/12."','Belum ditagih'],
+  ['TB Jaya Sakti',176641500,108391500,'"Sudah bayar Rp 68.250.000 tgl 18/12."','Lapping'],
+  ['TB Sentosa Abadi',112680000,101010000,'"Pembayaran 9/12 tidak tercatat."','Lapping'],
+  ['TB Maju Jaya',131202000,118104000,'"Sudah bayar 1/12 dan retur 400 lembar."','Lapping + retur'],
+  ['CV Bangun Persada',636680000,636680000,'"Setuju, mohon dicicil 6 bulan."','Cek nilai realisasi'],
+  ['TB Sinar Enos',484293000,484293000,'"Setuju."','Pihak berelasi'],
+  ['PT Mitra Beton',318492000,null,'Tidak membalas. Pelunasan 14/01/2026 Rp 318.492.000 terbukti.','Prosedur alternatif']
+];
+var CUT=[
+  ['FJ-25-09598 · faktur 29/12, kirim 29/12 · Rp 50,4 jt',2025,'Barang dikirim 29/12, pendapatan 2025.'],
+  ['FJ-25-09597 · faktur 29/12, barang masih di gudang EJA',2026,'Bill-and-hold tanpa syarat terpenuhi; diakui saat barang dikirim.'],
+  ['FJ-25-09599 · faktur 30/12, kirim 03/01/2026',2026,'Pengendalian berpindah 03/01/2026.'],
+  ['FJ-25-09600 · faktur 31/12, kirim 31/12',2025,'Dikirim 31/12, masih 2025.'],
+  ['SJ-25-11395 · kirim 22/12, belum ada faktur',2025,'Sudah dikirim 2025: harus ditagih & diakui 2025.'],
+  ['SJ-25-11404 · kirim 02/01/2026',2026,'Pengiriman 2026, benar diakui 2026.']
+];
+var AG=[['Belum jatuh tempo',23388685000,0.5],['1–30 hari',8124076000,2],['31–60 hari',5100000000,5],['61–90 hari',1650000000,15],['91–180 hari',950000000,40],['> 180 hari',630000000,80]];
+var QZ=[
+  ['Pengendalian A1, A3, A5 tidak efektif. Akibatnya pada uji rincian saldo piutang adalah...',['Uji rincian saldo dikurangi','Uji rincian saldo diperluas','Tidak ada pengaruh'],1],
+  ['Bukti paling kuat untuk keberadaan piutang kontraktor PT EJA adalah...',['Konfirmasi negatif','Konfirmasi positif','Wawancara bagian penagihan'],1],
+  ['Pelanggan tidak membalas konfirmasi positif. Langkah yang tepat adalah...',['Anggap saldo benar','Periksa pelunasan setelah 31/12 atau dokumen pengiriman','Hapus dari sampel'],1],
+  ['Faktur 30/12/2025, barang dikirim 03/01/2026. Pendapatan diakui di...',['2025','2026','Dibagi dua'],1],
+  ['CV Bangun Persada setuju dengan saldonya. Apa yang belum terbukti?',['Keberadaan','Nilai realisasi (kemampuan bayar)','Kelengkapan'],1]
+];
+
+function wire(i,rightOnly){
+  if(i===0){Array.prototype.forEach.call(document.querySelectorAll('[data-go]'),function(a){a.onclick=function(){flip(+a.getAttribute('data-go'));};});}
+  if(i===1){
+    var t=document.getElementById('tiles'); if(!t) return; var h='';
+    OBJ.forEach(function(o,k){h+='<button type="button" class="tile" data-k="'+k+'"><b>'+o[0]+'</b>'+o[1]+'</button>';}); t.innerHTML=h;
+    Array.prototype.forEach.call(t.children,function(b){b.onclick=function(){
+      Array.prototype.forEach.call(t.children,function(x){x.classList.remove('on');}); b.classList.add('on');
+      var o=OBJ[+b.getAttribute('data-k')]; document.getElementById('tileD').innerHTML='<b>'+o[0]+'</b><br><b>Prosedur:</b> '+o[2]+'<br><b>Hasil di EJA:</b> '+o[3];
+    };});
+  }
+  if(i===2){
+    var e=document.getElementById('env'); if(!e) return; var h2='', opened=0, dif=0, totd=0;
+    CONF.forEach(function(c,k){h2+='<button type="button" data-k="'+k+'">'+c[0]+'</button>';}); e.innerHTML=h2;
+    Array.prototype.forEach.call(e.children,function(b){b.onclick=function(){
+      var c=CONF[+b.getAttribute('data-k')]; if(!b.classList.contains('op')){opened++; var d=c[2]===null?0:c[2]-c[1]; if(d!==0){dif++;totd+=d;} b.classList.add('op', d!==0?'dif':'ok');}
+      var d2=c[2]===null?null:c[2]-c[1];
+      document.getElementById('envD').innerHTML='<b>'+c[0]+'</b><br>Saldo buku Rp '+fmt(c[1])+' &middot; Jawaban '+(c[2]===null?'tidak ada':'Rp '+fmt(c[2]))+(d2?' &middot; <b style="color:var(--bad)">Selisih Rp '+fmt(d2)+'</b>':'')+'<br>'+c[3]+'<br><i>Klasifikasi: '+c[4]+'</i>';
+      document.getElementById('envC').textContent='Dibuka '+opened+'/9 · balasan berselisih: '+dif;
+    };});
+  }
+  if(i===3){
+    var c=document.getElementById('cut'); if(!c) return; var h3='';
+    CUT.forEach(function(x,k){h3+='<div class="row" data-k="'+k+'"><span>'+x[0]+'</span><span class="b"><button type="button" data-y="2025">2025</button><button type="button" data-y="2026">2026</button></span><span class="fb"></span></div>';}); c.innerHTML=h3;
+    var score={};
+    Array.prototype.forEach.call(c.querySelectorAll('.row'),function(r){
+      var x=CUT[+r.getAttribute('data-k')];
+      Array.prototype.forEach.call(r.querySelectorAll('button'),function(b){b.onclick=function(){
+        Array.prototype.forEach.call(r.querySelectorAll('button'),function(z){z.className='';});
+        var ok=+b.getAttribute('data-y')===x[1]; b.className='sel '+(ok?'right':'wrong');
+        r.querySelector('.fb').textContent=(ok?'Benar. ':'Belum tepat. ')+x[2]; score[r.getAttribute('data-k')]=ok;
+        var n=0,t=0; for(var k in score){t++; if(score[k]) n++;} document.getElementById('cutS').textContent='Skor: '+n+' dari '+CUT.length+(t===CUT.length&&n===CUT.length?' — sempurna!':'');
+      };});
+    });
+  }
+  if(i===4){
+    var el=document.getElementById('ckp'); if(!el) return;
+    var r=AG.map(function(a){return a[2];});
+    function draw(){
+      var h4='<table><tr><th>Umur</th><th class="n">Saldo (Rp jt)</th><th class="n">Tarif</th><th class="n">CKP (Rp jt)</th></tr>', tot=0;
+      AG.forEach(function(a,k){var c=a[1]*r[k]/100; tot+=c; h4+='<tr><td>'+a[0]+'</td><td class="n">'+fmt(a[1]/1e6)+'</td><td class="n">'+r[k]+'%</td><td class="n">'+fmt(c/1e6)+'</td></tr>';});
+      h4+='</table>';
+      h4+='<div class="sl"><span>61–90 hari</span><input type="range" min="5" max="40" step="1" value="'+r[3]+'" data-k="3"><b>'+r[3]+'%</b></div>';
+      h4+='<div class="sl"><span>91–180 hari</span><input type="range" min="20" max="70" step="5" value="'+r[4]+'" data-k="4"><b>'+r[4]+'%</b></div>';
+      h4+='<div class="sl"><span>&gt; 180 hari</span><input type="range" min="50" max="100" step="5" value="'+r[5]+'" data-k="5"><b>'+r[5]+'%</b></div>';
+      var max=2500e6, pct=Math.min(100,tot/max*100), mpct=1240e6/max*100;
+      h4+='<div class="gauge"><i style="width:'+pct+'%"></i><s style="left:'+mpct+'%" title="CKP di buku"></s></div>';
+      h4+='<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>Garis hitam = CKP di buku Rp 1.240 jt</span></div>';
+      h4+='<div style="margin-top:6px">CKP dibutuhkan <span class="big">Rp '+fmt(tot/1e6)+' jt</span><br>Kekurangan <b style="color:var(--bad)">Rp '+fmt((tot-1240e6)/1e6)+' jt</b> &rarr; usulan AJE-5</div>';
+      el.innerHTML=h4;
+      Array.prototype.forEach.call(el.querySelectorAll('input'),function(s){s.oninput=function(){r[+s.getAttribute('data-k')]=+s.value;var k=+s.getAttribute('data-k');draw();var ns=el.querySelector('input[data-k="'+k+'"]');if(ns)ns.focus();};});
+    }
+    draw();
+  }
+  if(i===5){
+    var q=document.getElementById('quiz'); if(!q) return; var h5='';
+    QZ.forEach(function(x,k){h5+='<div class="q"><p>'+(k+1)+'. '+x[0]+'</p>';x[1].forEach(function(o,j){h5+='<label><input type="radio" name="q'+k+'" value="'+j+'"> '+o+'</label>';});h5+='</div>';});
+    q.innerHTML=h5;
+    document.getElementById('qb').onclick=function(){
+      var s=0; QZ.forEach(function(x,k){var labels=q.querySelectorAll('input[name="q'+k+'"]');Array.prototype.forEach.call(labels,function(inp){inp.parentNode.className='';if(+inp.value===x[2])inp.parentNode.className='right';else if(inp.checked)inp.parentNode.className='wrong';}); var c=q.querySelector('input[name="q'+k+'"]:checked'); if(c&&+c.value===x[2])s++;});
+      var st=''; for(var k=0;k<5;k++) st+=k<s?'★':'☆';
+      document.getElementById('qr').innerHTML='<div class="stars">'+st+'</div><b>Skor '+s+'/5.</b> '+(s===5?'Kamu siap mengaudit piutang PT EJA!':s>=3?'Bagus. Baca lagi bab yang jawabannya merah.':'Ulangi Bab 2–4, lalu coba lagi.');
+    };
+  }
+  if(!rightOnly){
+    Array.prototype.forEach.call(L.querySelectorAll('.flap button'),function(b){b.onclick=function(){b.parentNode.classList.toggle('open');};});
+  }
+}
+show(0);
+})();
+</script>
+</body>
+</html>

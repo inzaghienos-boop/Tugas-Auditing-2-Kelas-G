@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesin Uji Saldo Piutang</title>
+<style>
+:root{
+  --paper:#f3efe6; --card:#fbf9f4; --ink:#1d2733; --muted:#5d6b7a; --line:#c9c2b3;
+  --top:#e9e4d8; --left:#cfc7b6; --right:#b3aa97; --edge:#6f6656;
+  --accent:#c0612b; --accent-top:#e48a4f; --accent-left:#c56a33; --accent-right:#9c4f22;
+  --good:#2f7d4f; --bad:#b03a2e; --navy:#1f3a5a; --chip:#ece6d8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#15191f; --card:#1d232b; --ink:#e7e3da; --muted:#9aa6b2; --line:#323b46;
+    --top:#3a434e; --left:#2c343e; --right:#222930; --edge:#0e1115;
+    --accent:#e48a4f; --accent-top:#f0a26e; --accent-left:#d07a44; --accent-right:#a95a2c;
+    --good:#5cc08a; --bad:#ef7a6c; --navy:#9cc3ea; --chip:#262d36;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#15191f; --card:#1d232b; --ink:#e7e3da; --muted:#9aa6b2; --line:#323b46;
+  --top:#3a434e; --left:#2c343e; --right:#222930; --edge:#0e1115;
+  --accent:#e48a4f; --accent-top:#f0a26e; --accent-left:#d07a44; --accent-right:#a95a2c;
+  --good:#5cc08a; --bad:#ef7a6c; --navy:#9cc3ea; --chip:#262d36;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin-bottom:14px}
+header .k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+header h1{margin:2px 0 0;font-size:26px;line-height:1.2}
+header p{margin:4px 0 0;color:var(--muted);max-width:720px}
+.theme{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.fig{position:relative;padding:44px 12px 64px}
+.fig .tl,.fig .tr,.fig .bl,.fig .br{position:absolute;font-size:12px;color:var(--muted)}
+.fig .tl{top:12px;left:16px;font-weight:600;letter-spacing:.06em}
+.fig .tr{top:12px;right:16px;text-align:right}
+.fig .bl{bottom:12px;left:16px}
+.fig .br{bottom:10px;right:16px;text-align:right}
+.fig .br b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:auto}
+.st{cursor:pointer}
+.st:focus{outline:none}
+.st:focus-visible .hit{stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3}
+.lbl{font-size:12px;font-weight:600;fill:var(--ink)}
+.lbln{font-size:11px;fill:var(--muted)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+.steps button{flex:1 1 150px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:8px 10px;text-align:left;cursor:pointer;font:inherit;font-size:13px}
+.steps button .n{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--line);color:var(--ink);text-align:center;font-size:12px;line-height:20px;margin-right:6px;font-weight:700}
+.steps button.done{border-color:var(--good)}
+.steps button.done .n{background:var(--good);color:#fff}
+.steps button.on{outline:2px solid var(--accent);outline-offset:1px}
+.side{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.side h2{margin:0;font-size:19px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.run{align-self:flex-start;border:0;background:var(--accent);color:#fff;border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+.run[disabled]{opacity:.55;cursor:default}
+.ledger{padding:14px 18px}
+.ledger h3{margin:0 0 8px;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.x td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+@media (max-width:700px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.sum span{display:block;font-size:12px;color:var(--muted)}
+.sum b{font-size:18px;font-variant-numeric:tabular-nums}
+.slider{display:flex;align-items:center;gap:10px;font-size:13.5px;flex-wrap:wrap}
+.slider input{flex:1 1 160px;accent-color:var(--accent)}
+.scroll{overflow-x:auto}
+footer{margin-top:18px;font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="k">Auditing 2 &middot; Arens Bab 16 &middot; PT Enos Jaya Abadi</div>
+    <h1>Anatomi Mesin Uji Saldo Piutang</h1>
+    <p>Saldo piutang usaha per 31 Desember 2025 masuk dari kiri dan melewati empat stasiun uji rincian saldo. Setiap stasiun mewakili satu tujuan audit. Klik stasiun atau tombol langkah untuk menjalankan prosedurnya dan lihat saldo berubah.</p>
+  </div>
+  <button class="theme" id="theme" type="button">Ganti tema</button>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <div class="fig">
+      <div class="tl">FIG 3.1</div>
+      <div class="tr">Uji rincian saldo<br>piutang usaha</div>
+      <svg id="svg" viewBox="0 0 760 590" role="img" aria-label="Mesin isometrik empat stasiun uji saldo piutang"></svg>
+      <div class="bl">Klik stasiun untuk menjalankan prosedur</div>
+      <div class="br">Piutang bersih setelah audit<b id="readout">Rp 40,14 M</b></div>
+    </div>
+    <div class="steps" id="steps"></div>
+  </div>
+
+  <div class="card side" id="side"></div>
+</div>
+
+<div class="sum" id="sum"></div>
+
+<div class="card ledger" style="margin-top:16px">
+  <h3 id="tblTitle">Rincian bukti</h3>
+  <div class="scroll" id="tbl"></div>
+</div>
+
+<footer>Data kasus fiktif untuk keperluan pembelajaran, lanjutan dari KKP E-100 (Pertemuan 1) dan E-200 (Pertemuan 2). Angka dalam Rupiah; "M" = miliar, "jt" = juta.</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+var root=document.documentElement;
+document.getElementById('theme').onclick=function(){
+  var dark = root.getAttribute('data-theme') ? root.getAttribute('data-theme')==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.setAttribute('data-theme', dark?'light':'dark');
+};
+
+/* ---------------- DATA KASUS ---------------- */
+var GL=41380000000, CKP_BUKU=1240000000;
+var aging=[ // saldo belum diaudit per umur
+  {k:'Belum jatuh tempo', v:24850000000, r:0.005},
+  {k:'1–30 hari',  v:8200000000, r:0.02},
+  {k:'31–60 hari', v:5100000000, r:0.05},
+  {k:'61–90 hari', v:1650000000, r:0.15},
+  {k:'91–180 hari',v:950000000,  r:0.40},
+  {k:'> 180 hari', v:630000000,  r:0.80}
+];
+var conf=[ // konfirmasi positif
+  {c:'PT Graha Karya Konstruksi', b:1749360000, r:879120000, ket:'"Barang FJ-25-09597 belum kami terima. Itu bukan utang kami." Bill-and-hold, barang masih di gudang EJA.', adj:'AJE-2', bucket:0, d:-870240000},
+  {c:'PT Wijaya Kusuma Kontraktor', b:1165278000, r:445998000, ket:'"FJ-25-09599 baru kami terima 3 Januari 2026." Perbedaan waktu, masuk uji cutoff.', adj:'AJE-1', bucket:0, d:-719280000},
+  {c:'TB Karya Mandiri', b:111329250, r:239534250, ket:'"Saldo kami termasuk kiriman 3.000 lembar genteng tanggal 22/12." Pelanggan mengakui utang LEBIH besar: barang sudah dikirim tetapi belum ditagih.', adj:'AJE-3', bucket:0, d:128205000},
+  {c:'TB Jaya Sakti', b:176641500, r:108391500, ket:'"Kami sudah membayar Rp 68.250.000 tanggal 18/12 (kuitansi KW-SMG-0466)." Uangnya dikreditkan ke TB Sentosa Abadi.', adj:'Lapping', bucket:1, d:-68250000},
+  {c:'TB Sentosa Abadi', b:112680000, r:101010000, ket:'"Pembayaran Rp 79.920.000 tanggal 9/12 tidak tercatat di saldo Anda." Uangnya dikreditkan ke TB Maju Jaya.', adj:'Lapping', bucket:1, d:-11670000},
+  {c:'TB Maju Jaya', b:131202000, r:118104000, ket:'"Kami sudah bayar Rp 75.924.000 tanggal 1/12 dan mengembalikan 400 lembar genteng cacat." Pembayaran 1/12 tidak pernah dicatat; retur belum dibuatkan nota kredit.', adj:'Lapping + retur', bucket:1, d:3996000, note:'Selisih Rp 13.098.000 = lapping +Rp 3.996.000 dan retur Rp 17.094.000 (retur dicatat di SUM).'},
+  {c:'CV Bangun Persada', b:636680000, r:636680000, ket:'Setuju dengan saldo, tetapi "mohon dicicil 6 bulan". Saldo melewati limit, dinilai di stasiun nilai realisasi.', adj:'-', bucket:2, d:0},
+  {c:'TB Sinar Enos (pihak berelasi)', b:484293000, r:484293000, ket:'Setuju. Diungkapkan sebagai saldo pihak berelasi (PSAK 7).', adj:'-', bucket:0, d:0},
+  {c:'PT Mitra Beton Nusantara', b:318492000, r:null, ket:'Tidak membalas setelah dua kali kirim. Prosedur alternatif: pelunasan Rp 318.492.000 diterima 14/01/2026 (TRF BCA). Saldo terbukti.', adj:'-', bucket:0, d:0}
+];
+
+/* ---------------- STATE ---------------- */
+var done=[false,false,false,false], active=0, rate180=0.80, rate91=0.40;
+function fmt(n){var s=Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'(':'')+s+(n<0?')':'');}
+function m(n){return 'Rp '+(n/1e9).toFixed(2).replace('.',',')+' M';}
+function jt(n){return 'Rp '+(n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt';}
+
+function compute(){
+  var a=aging.map(function(x){return x.v;});
+  var adj=0;
+  if(done[1]){ // konfirmasi: lapping & bukti saling silang
+    a[1]+=-68250000-11670000+3996000; adj+=-75924000;
+  }
+  if(done[2]){ // cutoff
+    a[0]+=-719280000-870240000+128205000; adj+=-719280000-870240000+128205000;
+  }
+  var rates=aging.map(function(x){return x.r;}); rates[5]=rate180; rates[4]=rate91;
+  var ckpReq=0; for(var i=0;i<a.length;i++) ckpReq+=a[i]*rates[i];
+  var gross=GL+adj;
+  var ckp=done[3]?ckpReq:CKP_BUKU;
+  return {a:a,rates:rates,gross:gross,ckp:ckp,ckpReq:ckpReq,net:gross-ckp,adj:adj};
+}
+
+/* ---------------- ISOMETRIC ENGINE ---------------- */
+var S=34, OX=140, OY=165, C30=Math.cos(Math.PI/6), S30=0.5;
+function P(x,y,z){return [OX+(x-y)*C30*S, OY+(x+y)*S30*S - z*S];}
+function pts(arr){return arr.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ');}
+function poly(arr,fill,extra){return '<polygon points="'+pts(arr)+'" fill="'+fill+'" stroke="var(--edge)" stroke-width="0.8" stroke-linejoin="round" '+(extra||'')+'/>';}
+// kotak: x,y,z = sudut belakang-atas-kiri; w (sumbu x), d (sumbu y), h (tinggi)
+function box(x,y,z,w,d,h,tone){
+  tone=tone||{t:'var(--top)',l:'var(--left)',r:'var(--right)'};
+  var top=[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)];
+  var left=[P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)];
+  var right=[P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)];
+  return poly(left,tone.l)+poly(right,tone.r)+poly(top,tone.t);
+}
+var ACC={t:'var(--accent-top)',l:'var(--accent-left)',r:'var(--accent-right)'};
+function screw(x,y,z){var p=P(x,y,z);return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="1.6" fill="var(--edge)"/>';}
+function line(a,b,w,c,extra){return '<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="'+(c||'var(--edge)')+'" stroke-width="'+(w||1)+'" '+(extra||'')+'/>';}
+function text(p,t,cls,anchor){return '<text x="'+p[0].toFixed(1)+'" y="'+p[1].toFixed(1)+'" class="'+cls+'" text-anchor="'+(anchor||'middle')+'">'+t+'</text>';}
+
+var ST=[
+  {x:1.5, name:'Tie-in', sub:'Neraca saldo umur'},
+  {x:5.5, name:'Konfirmasi', sub:'Keberadaan'},
+  {x:9.5, name:'Cutoff 31/12', sub:'Pisah batas'},
+  {x:13.5,name:'Saringan CKP', sub:'Nilai realisasi'}
+];
+
+function stationArt(i,on){
+  var s=ST[i], x=s.x, y=1, g='', tone=on?ACC:null;
+  if(i===0){ // timbangan
+    g+=box(x,y,0.5,2.2,2.2,1.1,tone);
+    g+=box(x+0.9,y+0.9,1.6,0.4,0.4,0.9);
+    g+=box(x+0.1,y+0.1,2.5,2.0,2.0,0.18,tone);
+    var c=P(x+1.1,y+2.2,1.05); g+='<circle cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="9" fill="var(--card)" stroke="var(--edge)" stroke-width="0.8"/>';
+    var ang=done[0]?0:-35; var rad=ang*Math.PI/180; g+=line(c,[c[0]+Math.sin(rad)*7,c[1]-Math.cos(rad)*7],1.4,done[0]?'var(--good)':'var(--bad)');
+    for(var k=-2;k<=2;k++){var rr=k*20*Math.PI/180;g+=line([c[0]+Math.sin(rr)*7.5,c[1]-Math.cos(rr)*7.5],[c[0]+Math.sin(rr)*9,c[1]-Math.cos(rr)*9],0.6);}
+  }
+  if(i===1){ // menara konfirmasi
+    g+=box(x,y,0.5,2.2,2.2,2.6,tone);
+    for(var r=0;r<3;r++){ var a=P(x+0.4,y+2.2,1.0+r*0.7), b=P(x+1.8,y+2.2,1.0+r*0.7); g+=line(a,b,2.4,'var(--edge)','stroke-linecap="round"'); }
+    g+=box(x+1.6,y+0.3,3.1,0.12,0.12,1.2);
+    var f1=P(x+1.66,y+0.36,4.3),f2=P(x+1.66,y+0.36,3.8),f3=P(x+1.66+0.0,y-0.6,4.05);
+    g+='<polygon points="'+pts([f1,f2,f3])+'" fill="'+(done[1]?'var(--good)':'var(--accent)')+'" stroke="var(--edge)" stroke-width="0.6"/>';
+  }
+  if(i===2){ // gerbang cutoff
+    g+=box(x,y-0.1,0.5,0.4,0.4,2.6,tone);
+    g+=box(x,y+2.0,0.5,0.4,0.4,2.6,tone);
+    g+=box(x-0.05,y-0.15,3.1,0.5,2.7,0.35,tone);
+    var lift=done[2]?0.9:0;
+    g+=box(x+0.12,y+0.3,0.75+lift,0.16,1.7,1.5);
+    var t=P(x+0.2,y+1.4,3.75); g+=text([t[0],t[1]-2],'31/12','lbln');
+  }
+  if(i===3){ // corong saringan
+    g+=box(x+0.2,y+0.2,0.5,1.8,1.8,0.9);
+    var lv=1.4, hi=2.7, inset=0.55;
+    var tb=[P(x,y,hi),P(x+2.2,y,hi),P(x+2.2,y+2.2,hi),P(x,y+2.2,hi)];
+    var bb=[P(x+inset,y+inset,lv),P(x+2.2-inset,y+inset,lv),P(x+2.2-inset,y+2.2-inset,lv),P(x+inset,y+2.2-inset,lv)];
+    var tn=tone||{t:'var(--top)',l:'var(--left)',r:'var(--right)'};
+    g+=poly([bb[3],bb[2],tb[2],tb[3]],tn.l);
+    g+=poly([bb[1],bb[2],tb[2],tb[1]],tn.r);
+    g+=poly(tb,'var(--card)');
+    for(var u=0;u<4;u++)for(var v=0;v<4;v++){g+=screw(x+0.45+u*0.45,y+0.45+v*0.45,hi);}
+    var dr=P(x+1.1,y+1.1,0.5);
+  }
+  return g;
+}
+
+function draw(){
+  var R=compute(), g='';
+  // pelat dasar
+  g+=box(0,0,0,18,4.2,0.5);
+  for(var sx=0.4;sx<18;sx+=3.4){g+=screw(sx,0.3,0.5);g+=screw(sx,3.9,0.5);}
+  // kaki karet
+  // rel konveyor (alur)
+  g+=poly([P(0.3,1.6,0.5),P(17.7,1.6,0.5),P(17.7,2.6,0.5),P(0.3,2.6,0.5)],'var(--right)','opacity=".55"');
+  for(var t=0.6;t<17.6;t+=0.6){g+=line(P(t,1.6,0.5),P(t,2.6,0.5),0.5,'var(--edge)','opacity=".45"');}
+  // posisi balok saldo: di depan stasiun aktif, atau di ujung bila semua selesai
+  var allDone = done.every(function(d){return d;});
+  var bx = allDone ? 16.1 : ST[active].x - 1.6;
+  var ratio = Math.max(0.35, R.net/(GL-CKP_BUKU));
+  function ingot(){
+    var s='<g>';
+    s+=box(bx,1.7,0.5,1.1,0.8,0.25*ratio+0.15,ACC);
+    s+=box(bx+0.05,1.75,0.9+0.25*ratio,1.0,0.7,0.22);
+    s+=box(bx+0.1,1.8,1.12+0.25*ratio,0.9,0.6,0.2,ACC);
+    return s+'</g>';
+  }
+  var ingotDrawn=false;
+  // stasiun, urutan cat dari belakang ke depan (balok disisipkan sesuai posisinya)
+  for(var i=0;i<4;i++){
+    if(!ingotDrawn && ST[i].x > bx){ g+=ingot(); ingotDrawn=true; }
+    var on = active===i;
+    var lab=P(ST[i].x+1.1,ST[i].y||1, 0);
+    g+='<g class="st" tabindex="0" role="button" data-i="'+i+'" aria-label="Stasiun '+(i+1)+': '+ST[i].name+'">';
+    var hb=[P(ST[i].x-0.2,0.8,0.5),P(ST[i].x+2.4,0.8,0.5),P(ST[i].x+2.4,3.4,0.5),P(ST[i].x+2.4,3.4,4.6),P(ST[i].x-0.2,3.4,4.6),P(ST[i].x-0.2,0.8,4.6)];
+    g+='<polygon class="hit" points="'+pts(hb)+'" fill="transparent" stroke="none"/>';
+    g+=stationArt(i,on);
+    var lp=P(ST[i].x+1.1,4.2,0);
+    g+=text([lp[0]-14,lp[1]+20],(i+1)+'. '+ST[i].name,'lbl');
+    g+=text([lp[0]-14,lp[1]+34],ST[i].sub+(done[i]?' ✓':''),'lbln');
+    g+='</g>';
+  }
+  if(!ingotDrawn) g+=ingot();
+  // label masuk/keluar
+  var pin=P(0,0,0.5), pout=P(18,2.1,0.5);
+  g+=text([pin[0]-4,pin[1]-44],'MASUK','lbln','start');
+  g+=text([pin[0]-4,pin[1]-30],m(GL)+' bruto','lbl','start');
+  g+=text([pout[0]+14,pout[1]+4],'KELUAR','lbln','start');
+  g+=text([pout[0]+14,pout[1]+18],m(R.net)+' bersih','lbl','start');
+  document.getElementById('svg').innerHTML=g;
+  Array.prototype.forEach.call(document.querySelectorAll('.st'),function(el){
+    el.addEventListener('click',function(){select(+el.getAttribute('data-i'));});
+    el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();select(+el.getAttribute('data-i'));}});
+  });
+  document.getElementById('readout').textContent=m(R.net);
+  return R;
+}
+
+/* ---------------- PANEL ---------------- */
+var INFO=[
+  {tag:'Stasiun 1 · Detail tie-in', title:'Neraca saldo umur piutang cocok dengan buku besar?',
+   obj:'Rincian piutang (aged trial balance) sama dengan saldo buku besar, dan penjumlahannya benar.',
+   proc:'Jumlahkan aged trial balance, cocokkan totalnya ke buku besar #11200, lalu telusuri sampel pelanggan ke buku pembantu.',
+   hasil:'Total umur piutang Rp 41.380.000.000 = buku besar Rp 41.380.000.000. Penjumlahan benar. Tidak ada selisih.',
+   btn:'Jalankan tie-in'},
+  {tag:'Stasiun 2 · Konfirmasi', title:'Apakah piutang benar-benar ada?',
+   obj:'Keberadaan (existence): saldo yang dicatat adalah tagihan nyata kepada pelanggan nyata.',
+   proc:'Kirim konfirmasi positif langsung oleh auditor ke 9 pelanggan (semua kontraktor, pelanggan Depo Semarang, dan pihak berelasi). Pelanggan yang tidak membalas diuji dengan prosedur alternatif.',
+   hasil:'4 balasan menunjukkan selisih karena bukti dikreditkan silang (lapping) dengan kas hilang Rp 75.924.000. 3 balasan menunjukkan masalah pisah batas, dan diteruskan ke stasiun 3.',
+   btn:'Kirim & evaluasi konfirmasi'},
+  {tag:'Stasiun 3 · Cutoff', title:'Apakah penjualan & piutang masuk periode yang benar?',
+   obj:'Pisah batas (cutoff): hanya penjualan yang barangnya sudah dikirim per 31/12/2025 yang menjadi piutang 2025.',
+   proc:'Bandingkan faktur 10 hari terakhir 2025 dengan tanggal surat jalan, lalu cocokkan dengan jawaban konfirmasi.',
+   hasil:'AJE-1 (FJ-25-09599, kirim 03/01/2026) −Rp 719.280.000; AJE-2 (bill-and-hold FJ-25-09597) −Rp 870.240.000; AJE-3 (SJ-25-11395 belum ditagih) +Rp 128.205.000.',
+   btn:'Pasang gerbang 31/12'},
+  {tag:'Stasiun 4 · Nilai realisasi', title:'Berapa yang benar-benar bisa ditagih?',
+   obj:'Nilai realisasi: cadangan kerugian piutang (CKP) cukup untuk menutup piutang yang tidak akan tertagih.',
+   proc:'Hitung ulang CKP berdasarkan umur piutang setelah koreksi, lalu bandingkan dengan kebijakan manajemen (3% rata dari saldo).',
+   hasil:'',
+   btn:'Saring dengan tarif umur'}
+];
+
+function select(i){
+  if(active===i && !done[i]){ run(i); return; }
+  active=i; render();
+}
+function run(i){
+  for(var k=0;k<i;k++){ if(!done[k]){ done[k]=true; } }
+  done[i]=true; active=i; render();
+}
+
+function side(R){
+  var I=INFO[active], h='';
+  h+='<div><span class="tag">'+I.tag+'</span><h2>'+I.title+'</h2></div>';
+  h+='<dl class="kv"><dt>Tujuan</dt><dd>'+I.obj+'</dd><dt>Prosedur</dt><dd>'+I.proc+'</dd>';
+  var hasil=I.hasil;
+  if(active===3){
+    hasil='CKP yang dibutuhkan '+jt(R.ckpReq)+' vs CKP di buku '+jt(CKP_BUKU)+'. Kekurangan <b>'+jt(R.ckpReq-CKP_BUKU)+'</b> diusulkan sebagai AJE-5 (Dr Beban kerugian piutang, Cr CKP).';
+  }
+  h+='<dt>Hasil</dt><dd>'+(done[active]?hasil:'<span style="color:var(--muted)">Belum dijalankan.</span>')+'</dd></dl>';
+  if(active===3){
+    h+='<div class="slider"><label for="r180">Tarif kerugian &gt; 180 hari</label><input id="r180" type="range" min="50" max="100" step="5" value="'+Math.round(rate180*100)+'"><b id="r180v">'+Math.round(rate180*100)+'%</b></div>';
+    h+='<div class="slider"><label for="r91">Tarif kerugian 91–180 hari</label><input id="r91" type="range" min="20" max="70" step="5" value="'+Math.round(rate91*100)+'"><b id="r91v">'+Math.round(rate91*100)+'%</b></div>';
+  }
+  h+='<button class="run" id="runBtn" '+(done[active]?'disabled':'')+'>'+(done[active]?'Sudah dijalankan':I.btn)+'</button>';
+  var el=document.getElementById('side'); el.innerHTML=h;
+  var rb=document.getElementById('runBtn'); if(rb) rb.onclick=function(){run(active);};
+  var s1=document.getElementById('r180'); if(s1) s1.oninput=function(){rate180=this.value/100; document.getElementById('r180v').textContent=this.value+'%'; render(true);};
+  var s2=document.getElementById('r91'); if(s2) s2.oninput=function(){rate91=this.value/100; document.getElementById('r91v').textContent=this.value+'%'; render(true);};
+}
+
+function table(R){
+  var h='', t=document.getElementById('tblTitle');
+  if(active===0){
+    t.textContent='Neraca saldo umur piutang per 31/12/2025 (sebelum koreksi)';
+    h='<table><tr><th>Umur</th><th class="n">Saldo (Rp)</th><th class="n">% total</th></tr>';
+    var s=0; aging.forEach(function(x){s+=x.v;h+='<tr><td>'+x.k+'</td><td class="n">'+fmt(x.v)+'</td><td class="n">'+(x.v/GL*100).toFixed(1).replace('.',',')+'%</td></tr>';});
+    h+='<tr><th>Total</th><th class="n">'+fmt(s)+'</th><th class="n">100%</th></tr><tr><td>Buku besar #11200</td><td class="n">'+fmt(GL)+'</td><td class="n '+(s===GL?'pos':'neg')+'">'+(s===GL?'Cocok':'Selisih')+'</td></tr></table>';
+  } else if(active===1 || active===2){
+    t.textContent= active===1?'Hasil konfirmasi positif':'Pengecualian konfirmasi yang terkait cutoff';
+    h='<table><tr><th>Pelanggan</th><th class="n">Saldo buku</th><th class="n">Jawaban pelanggan</th><th class="n">Selisih</th><th>Penjelasan</th><th>Koreksi</th></tr>';
+    conf.forEach(function(c){
+      var cut = c.adj.indexOf('AJE')===0;
+      if(active===2 && !cut) return;
+      var diff = c.r===null?null:c.r-c.b;
+      h+='<tr class="'+(diff?'x':'')+'"><td>'+c.c+'</td><td class="n">'+fmt(c.b)+'</td><td class="n">'+(c.r===null?'Tidak membalas':fmt(c.r))+'</td><td class="n">'+(diff===null?'-':(diff===0?'0':fmt(diff)))+'</td><td>'+c.ket+(c.note?'<br><small>'+c.note+'</small>':'')+'</td><td>'+c.adj+'</td></tr>';
+    });
+    h+='</table>';
+  } else {
+    t.textContent='Perhitungan ulang cadangan kerugian piutang (setelah koreksi)';
+    h='<table><tr><th>Umur</th><th class="n">Saldo setelah koreksi</th><th class="n">Tarif</th><th class="n">CKP dibutuhkan</th></tr>';
+    var tot=0;
+    for(var i=0;i<R.a.length;i++){var c=R.a[i]*R.rates[i];tot+=c;h+='<tr><td>'+aging[i].k+'</td><td class="n">'+fmt(R.a[i])+'</td><td class="n">'+(R.rates[i]*100).toFixed(1).replace('.',',')+'%</td><td class="n">'+fmt(c)+'</td></tr>';}
+    h+='<tr><th>Total CKP dibutuhkan</th><th></th><th></th><th class="n">'+fmt(tot)+'</th></tr><tr><td>CKP di buku (3% rata)</td><td></td><td></td><td class="n">'+fmt(CKP_BUKU)+'</td></tr><tr class="x"><td><b>Kekurangan CKP (AJE-5)</b></td><td></td><td></td><td class="n"><b>'+fmt(tot-CKP_BUKU)+'</b></td></tr></table>';
+    if(!done[2]||!done[1]) h+='<p style="color:var(--muted);font-size:13px">Catatan: stasiun sebelumnya belum dijalankan, sehingga saldo umur belum dikoreksi.</p>';
+  }
+  document.getElementById('tbl').innerHTML=h;
+}
+
+function summary(R){
+  var h='';
+  h+='<div><span>Piutang bruto (buku)</span><b>'+m(GL)+'</b></div>';
+  h+='<div><span>Koreksi piutang bruto</span><b class="'+(R.adj<0?'neg':'')+'">'+(R.adj===0?'Rp 0':jt(R.adj))+'</b></div>';
+  h+='<div><span>CKP '+(done[3]?'setelah audit':'di buku')+'</span><b>'+jt(R.ckp)+'</b></div>';
+  h+='<div><span>Piutang bersih</span><b>'+m(R.net)+'</b></div>';
+  document.getElementById('sum').innerHTML=h;
+}
+
+function steps(){
+  var h=''; for(var i=0;i<4;i++){h+='<button type="button" class="'+(done[i]?'done ':'')+(active===i?'on':'')+'" data-i="'+i+'"><span class="n">'+(i+1)+'</span>'+ST[i].name+'</button>';}
+  h+='<button type="button" id="reset"><span class="n">↺</span>Ulangi</button>';
+  var el=document.getElementById('steps'); el.innerHTML=h;
+  Array.prototype.forEach.call(el.querySelectorAll('button[data-i]'),function(b){b.onclick=function(){select(+b.getAttribute('data-i'));};});
+  document.getElementById('reset').onclick=function(){done=[false,false,false,false];active=0;rate180=0.8;rate91=0.4;render();};
+}
+
+function render(keepSide){
+  var R=draw(); steps(); if(!keepSide) side(R); else {
+    var dd=document.querySelectorAll('#side .kv dd'); if(active===3&&done[3]&&dd[2]) dd[2].innerHTML='CKP yang dibutuhkan '+jt(R.ckpReq)+' vs CKP di buku '+jt(CKP_BUKU)+'. Kekurangan <b>'+jt(R.ckpReq-CKP_BUKU)+'</b> diusulkan sebagai AJE-5 (Dr Beban kerugian piutang, Cr CKP).';
+  }
+  table(R); summary(R);
+}
+render();
+})();
+</script>
+</body>
+</html>
